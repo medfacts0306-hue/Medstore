@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedStore Pharmacy</title>
+
+<style>
+body{
+  font-family: Arial;
+  margin:0;
+  background:#f4f6f8;
+}
+
+header{
+  background:#1a6b3c;
+  color:white;
+  padding:15px;
+  text-align:center;
+}
+
+.container{
+  padding:10px;
+}
+
+input, button{
+  padding:10px;
+  margin:5px;
+  width:90%;
+}
+
+button{
+  background:#1a6b3c;
+  color:white;
+  border:none;
+}
+
+table{
+  width:100%;
+  margin-top:10px;
+  background:white;
+}
+
+th, td{
+  padding:8px;
+  border:1px solid #ddd;
+  text-align:center;
+}
+
+.card{
+  background:white;
+  padding:10px;
+  margin-top:10px;
+}
+</style>
+
+</head>
+
+<body>
+
+<header>
+<h2>💊 MedStore Pharmacy System</h2>
+</header>
+
+<div class="container">
+
+<!-- ADD MEDICINE -->
+<div class="card">
+<h3>Add Medicine</h3>
+<input id="name" placeholder="Medicine Name">
+<input id="stock" type="number" placeholder="Stock">
+<input id="cp" type="number" placeholder="Cost Price">
+<input id="sp" type="number" placeholder="Selling Price">
+<button onclick="addMedicine()">Add</button>
+</div>
+
+<!-- BILL -->
+<div class="card">
+<h3>Billing</h3>
+<input id="bname" placeholder="Medicine Name">
+<input id="bqty" type="number" placeholder="Qty">
+<button onclick="addBill()">Add to Bill</button>
+<button onclick="generateBill()">Generate Bill</button>
+</div>
+
+<!-- STOCK TABLE -->
+<div class="card">
+<h3>Stock</h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Stock</th>
+<th>CP</th>
+<th>SP</th>
+</tr>
+</thead>
+<tbody id="stockTable"></tbody>
+</table>
+</div>
+
+<!-- BILL OUTPUT -->
+<div class="card" id="billBox"></div>
+
+</div>
+
+<script>
+let medicines = JSON.parse(localStorage.getItem("meds")) || [];
+let bill = [];
+
+/* SAVE */
+function save(){
+  localStorage.setItem("meds", JSON.stringify(medicines));
+}
+
+/* ADD MEDICINE */
+function addMedicine(){
+  let m = {
+    name: document.getElementById("name").value,
+    stock: +document.getElementById("stock").value,
+    cp: +document.getElementById("cp").value,
+    sp: +document.getElementById("sp").value
+  };
+
+  medicines.push(m);
+  save();
+  render();
+}
+
+/* RENDER STOCK */
+function render(){
+  let table = document.getElementById("stockTable");
+  table.innerHTML = "";
+
+  medicines.forEach(m=>{
+    table.innerHTML += `
+      <tr>
+        <td>${m.name}</td>
+        <td>${m.stock}</td>
+        <td>${m.cp}</td>
+        <td>${m.sp}</td>
+      </tr>
+    `;
+  });
+}
+
+/* ADD BILL */
+function addBill(){
+  let name = document.getElementById("bname").value;
+  let qty = +document.getElementById("bqty").value;
+
+  let med = medicines.find(m=>m.name.toLowerCase()==name.toLowerCase());
+
+  if(!med){
+    alert("Medicine not found");
+    return;
+  }
+
+  if(med.stock < qty){
+    alert("Not enough stock");
+    return;
+  }
+
+  med.stock -= qty;
+
+  bill.push({
+    name: med.name,
+    qty: qty,
+    sp: med.sp,
+    cp: med.cp
+  });
+
+  save();
+  render();
+}
+
+/* GENERATE BILL */
+function generateBill(){
+  let total = 0;
+  let cost = 0;
+
+  let html = "<h3>🧾 Invoice</h3><ul>";
+
+  bill.forEach(b=>{
+    total += b.qty * b.sp;
+    cost += b.qty * b.cp;
+    html += `<li>${b.name} x ${b.qty} = ₹${b.qty * b.sp}</li>`;
+  });
+
+  let profit = total - cost;
+
+  html += "</ul>";
+  html += `<h4>Total: ₹${total}</h4>`;
+  html += `<h4>Cost: ₹${cost}</h4>`;
+  html += `<h4>Profit: ₹${profit}</h4>`;
+
+  document.getElementById("billBox").innerHTML = html;
+
+  bill = [];
+}
+
+render();
+</script>
+
+</body>
+</html>
